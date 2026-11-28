@@ -149,7 +149,13 @@ export default {
 
 				const stripScripts = (node) => {
 					const clone = node.cloneNode(true);
-					clone.querySelectorAll("script").forEach((s) => s.remove());
+					// also drop nuxt's preload / prefetch links: puppeteer would
+					// download every js chunk of the app before rendering
+					clone
+						.querySelectorAll(
+							'script, link[rel="preload"], link[rel="prefetch"], link[rel="modulepreload"]',
+						)
+						.forEach((s) => s.remove());
 					return clone;
 				};
 
