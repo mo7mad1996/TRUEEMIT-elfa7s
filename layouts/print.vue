@@ -203,14 +203,9 @@ export default {
 					{ responseType: "blob" },
 				);
 
-				const url = URL.createObjectURL(blob);
-				const a = document.createElement("a");
-				a.href = url;
-				a.download = `report-${id}.pdf`;
-				document.body.appendChild(a);
-				a.click();
-				a.remove();
-				URL.revokeObjectURL(url);
+				// downloads directly; on iPhone / whatsapp's browser it opens
+				// the share sheet (Save to Files) instead — see plugins/save-file.js
+				await this.$saveFile(blob, `report-${id}.pdf`);
 			} catch (e) {
 				console.error(e);
 				this.$store.dispatch("alert/add", {

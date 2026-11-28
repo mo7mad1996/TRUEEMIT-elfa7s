@@ -109,6 +109,7 @@ module.exports = {
 		{ src: "~/plugins/nltobr.js" },
 		// after shop.js: reads $shop.branch
 		{ src: "~/plugins/upload.js" },
+		{ src: "~/plugins/save-file.js", mode: "client" },
 	],
 
 	// Auto import components: https://go.nuxtjs.dev/config-components

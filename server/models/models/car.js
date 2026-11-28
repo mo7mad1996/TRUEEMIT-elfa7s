@@ -53,6 +53,25 @@ const car = new Schema(
 		cost: { type: Number, default: 0 },
 		cost_disabled: { type: Boolean, default: false },
 		is_payed: { type: Boolean, default: false },
+		// same media fields as the exclusive car (uploaded to the trueemit api)
+		images: [
+			{
+				image: { type: String, default: "" },
+				description: { type: String, default: "" },
+			},
+		],
+		car_images: [
+			{
+				image: { type: String, default: "" },
+				description: { type: String, default: "" },
+			},
+		],
+		videos: [
+			{
+				video: { type: String, default: "" },
+				description: { type: String, default: "" },
+			},
+		],
 	},
 	{ timestamps: true },
 );

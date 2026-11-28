@@ -67,9 +67,11 @@
 				<a
 					v-if="car.computer_pdf"
 					:href="car.computer_pdf"
+					:download="computerPdfName"
 					target="_blank"
 					rel="noopener"
 					class="pdf-btn"
+					@click.prevent="$downloadUrl(car.computer_pdf, computerPdfName)"
 				>
 					<font-awesome-icon :icon="['fas', 'file-pdf']" />
 					<span v-if="['exclusive'].includes(viewJob) || lang == 'ar'">عرض فحص الكمبيوتر</span>
@@ -178,6 +180,11 @@ export default {
 	name: "Page2",
 	props: ["car", "lang"],
 	components: { PrintHeader, PrintFooter },
+	computed: {
+		computerPdfName() {
+			return `computer-scan-${this.car.car_id || this.car._id || "report"}.pdf`;
+		},
+	},
 };
 </script>
 

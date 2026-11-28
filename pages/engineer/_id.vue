@@ -3,6 +3,8 @@
     <EngineerHeader :car="car" />
     <FirstPage :car="car" v-if="car?.service != 'محركات'" />
     <SecondPage :car="car" />
+    <Files :car="car" />
+    <Videos :car="car" />
 
     <div class="container sticky bottom-4">
       <button :disabled="loading" @click="save" class="btn d-block mb-2 mt-4">
@@ -39,6 +41,8 @@
 import EngineerHeader from "@/components/engineer/header";
 import SecondPage from "@/components/engineer/SecondPage";
 import FirstPage from "@/components/engineer/First_page";
+import Files from "@/components/engineer/Files";
+import Videos from "@/components/engineer/Videos";
 
 import { mapActions } from "vuex";
 let skipCheck = true;
@@ -132,6 +136,8 @@ export default {
     EngineerHeader,
     SecondPage,
     FirstPage,
+    Files,
+    Videos,
   },
 };
 </script>

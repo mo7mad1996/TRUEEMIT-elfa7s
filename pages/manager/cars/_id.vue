@@ -11,6 +11,8 @@
       <EngineerHeader :car="car" />
       <First_page :car="car" v-if="car?.service != 'محركات'" />
       <SecondPage :car="car" />
+      <Files :car="car" />
+      <Videos :car="car" />
 
       <div class="container">
         <button
@@ -40,6 +42,8 @@
 import EngineerHeader from "@/components/engineer/header";
 import SecondPage from "@/components/engineer/SecondPage";
 import First_page from "@/components/engineer/First_page";
+import Files from "@/components/engineer/Files";
+import Videos from "@/components/engineer/Videos";
 
 import { mapActions } from "vuex";
 
@@ -56,7 +60,22 @@ export default {
     return { car, saved, loading };
   },
   head: () => ({ title: "تفاصيل السياره" }),
-  components: { EngineerHeader, First_page, SecondPage },
+  components: { EngineerHeader, First_page, SecondPage, Files, Videos },
+  watch: {
+    // uploads / removals don't fire a DOM input event, so show "تعديل" here
+    "car.car_images"() {
+      this.saved = false;
+    },
+    "car.images"() {
+      this.saved = false;
+    },
+    "car.videos"() {
+      this.saved = false;
+    },
+    "car.computer_pdf"() {
+      this.saved = false;
+    },
+  },
   methods: {
     ...mapActions({
       setAlert: "alert/add",

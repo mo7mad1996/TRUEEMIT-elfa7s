@@ -6,14 +6,12 @@
 			<FileDropAble
 				accept="image/*"
 				:id="car._id"
-				@input="(image) => (car.car_images = [...car?.car_images, { image, description: '' }])"
-				@delete="
-					(fileName) => (car.car_images = car.car_images.filter(({ image }) => image !== fileName))
-				"
+				@input="(image) => add('car_images', image)"
+				@delete="(fileName) => remove('car_images', fileName)"
 			>
 				<template v-slot="{ removeFile, deleting }">
-					<ul v-if="car.car_images.length" class="file-list">
-						<li v-for="(file, n) in car.car_images" :key="n" class="file-item simple_form">
+					<ul v-if="carImages.length" class="file-list">
+						<li v-for="(file, n) in carImages" :key="n" class="file-item simple_form">
 							<img :src="file.image" class="object-contain" />
 
 							<button
@@ -42,12 +40,12 @@
 			<FileDropAble
 				class="col-span-1"
 				:id="car._id"
-				@input="(image) => (car.images = [...car?.images, { image, description: '' }])"
-				@delete="(fileName) => (car.images = car.images.filter(({ image }) => image !== fileName))"
+				@input="(image) => add('images', image)"
+				@delete="(fileName) => remove('images', fileName)"
 			>
 				<template v-slot="{ removeFile, deleting }">
-					<ul v-if="car.images.length" class="file-list">
-						<li v-for="(file, n) in car.images" :key="(file, n)" class="file-item simple_form">
+					<ul v-if="noteImages.length" class="file-list">
+						<li v-for="(file, n) in noteImages" :key="n" class="file-item simple_form">
 							<img :src="file.image" />
 
 							<button
@@ -75,5 +73,26 @@
 <script>
 export default {
 	props: ["car"],
+	computed: {
+		// cars saved before these fields existed have no arrays at all
+		carImages() {
+			return this.car.car_images || [];
+		},
+		noteImages() {
+			return this.car.images || [];
+		},
+	},
+	methods: {
+		add(field, image) {
+			this.$set(this.car, field, [...(this.car[field] || []), { image, description: "" }]);
+		},
+		remove(field, fileName) {
+			this.$set(
+				this.car,
+				field,
+				(this.car[field] || []).filter(({ image }) => image !== fileName),
+			);
+		},
+	},
 };
 </script>
