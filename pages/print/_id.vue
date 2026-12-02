@@ -13,18 +13,10 @@
 		<car-images
 			:lang="lang"
 			:car="car"
-			v-if="car.car_images && car.car_images.length && viewJob == 'exclusive'"
+			v-if="car.car_images && car.car_images.length"
 		/>
-		<car-videos
-			:lang="lang"
-			:car="car"
-			v-if="car.videos && car.videos.length && viewJob == 'exclusive'"
-		/>
-		<Page3
-			:lang="lang"
-			:car="car"
-			v-if="car.images && car.images.length && viewJob == 'exclusive'"
-		/>
+		<car-videos :lang="lang" :car="car" v-if="car.videos && car.videos.length" />
+		<Page3 :lang="lang" :car="car" v-if="car.images && car.images.length" />
 		<Page4
 			:lang="lang"
 			:car="car"

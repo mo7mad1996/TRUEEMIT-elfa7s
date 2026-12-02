@@ -6,7 +6,7 @@
 			:id="car._id"
 			kind="video"
 			accept="video/*"
-			loading-text="جاري رفع الفيديوهات..."
+			loading-text="جاري اضافة الفيديوهات..."
 			@input="addVideo"
 			@delete="removeVideo"
 		>

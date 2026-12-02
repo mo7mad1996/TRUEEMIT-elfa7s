@@ -6,6 +6,9 @@ const car = new Schema(
 		date: { type: Date, default: Date.now },
 		type: { type: String, default: "" },
 		car_id: { type: String, default: "" },
+		// free-text customer details typed on the form (not the deferred-payment `client` ref)
+		client_name: { type: String, default: "" },
+		client_phone: { type: String, default: "" },
 		vin_no: { type: String, default: "" },
 
 		engine: { type: String, default: "" },
@@ -53,6 +56,27 @@ const car = new Schema(
 		cost: { type: Number, default: 0 },
 		cost_disabled: { type: Boolean, default: false },
 		is_payed: { type: Boolean, default: false },
+
+		// files uploaded to the trueemit api (plugins/upload.js) — same shape
+		// as the exclusive car model so the shared form / report work on both
+		images: [
+			{
+				image: { type: String, default: "" },
+				description: { type: String, default: "" },
+			},
+		],
+		car_images: [
+			{
+				image: { type: String, default: "" },
+				description: { type: String, default: "" },
+			},
+		],
+		videos: [
+			{
+				video: { type: String, default: "" },
+				description: { type: String, default: "" },
+			},
+		],
 	},
 	{ timestamps: true },
 );

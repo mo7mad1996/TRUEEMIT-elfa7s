@@ -9,6 +9,9 @@ const car = new Schema(
 		server_id: { type: String, default: "" },
 		type: { type: String, default: "" },
 		car_id: { type: String, default: "" },
+		// free-text customer details typed on the form (not the deferred-payment `client` ref)
+		client_name: { type: String, default: "" },
+		client_phone: { type: String, default: "" },
 		vin_no: { type: String, default: "" },
 
 		engine: { type: String, default: "" },

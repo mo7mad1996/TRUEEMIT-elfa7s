@@ -1,7 +1,26 @@
 <template>
   <header class="EngineerHeader simple_form">
     <div class="container">
-      <div>
+      <div class="fields">
+        <div class="form-input">
+          <label>
+            <font-awesome-icon :icon="['fas', 'user']" />
+            اسم العميل
+          </label>
+          <input v-model="car.client_name" />
+        </div>
+        <div class="form-input">
+          <label>
+            <font-awesome-icon :icon="['fas', 'phone']" />
+            رقم العميل
+          </label>
+          <input
+            v-model="car.client_phone"
+            type="tel"
+            inputmode="tel"
+            dir="ltr"
+          />
+        </div>
         <div class="form-input">
           <label>
             <font-awesome-icon :icon="['fas', 'car-side']" />
@@ -101,7 +120,7 @@
             </select>
           </div>
 
-          <div v-if="car.payment == 'أجل'">
+          <div v-if="car.payment == 'أجل'" class="client-group">
             <div class="form-input">
               <label>
                 <font-awesome-icon :icon="['fas', 'handshake']" />
@@ -177,7 +196,7 @@ export default {
       "كمبيوتر",
       "فحص أساسي",
     ],
-    payment: ["كاش", "شبكة", "أجل"],
+    payment: ["كاش", "تحويل", "أجل"],
     clients: [],
   }),
   mounted() {
@@ -200,15 +219,40 @@ export default {
     border-bottom: 1px solid #555;
     gap: 10px;
 
+    /* phones / tablets: the fields take the whole width and the date sits on
+       one row above them (the logo is hidden) */
+    @media (max-width: 840px) {
+      flex-direction: column;
+      gap: 0;
+      padding-bottom: 0.5rem;
+    }
+
     > div {
       width: calc(100% / 3);
 
       @media (max-width: 840px) {
-        flex: 1;
+        width: 100%;
       }
 
       > * {
         display: block;
+      }
+
+      /* the fields column: two fields per row on tablets */
+      &.fields {
+        @media (min-width: 520px) and (max-width: 840px) {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 0.75rem;
+
+          /* the deferred-payment group keeps its two fields together */
+          > .client-group {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 0.75rem;
+          }
+        }
       }
 
       &.logo {
@@ -243,6 +287,24 @@ export default {
             font-size: 20px;
             color: #555;
             text-transform: uppercase;
+          }
+        }
+
+        @media (max-width: 840px) {
+          order: -1;
+          margin-bottom: 0.75rem;
+
+          .time {
+            flex-direction: row;
+            justify-content: center;
+            gap: 1em;
+            padding: 0.4em;
+            border-radius: 0.5rem;
+            background: #f3f6fa;
+
+            > span:first-of-type {
+              font-size: 16px;
+            }
           }
         }
       }

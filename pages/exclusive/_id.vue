@@ -1,28 +1,12 @@
 <template>
 	<div v-if="car">
-		<div
+		<!-- a new car report can not be filled before a video is uploaded -->
+		<RequiredVideoPopup
 			v-if="requiresVideo"
-			class="required-video-overlay"
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="required-video-title"
-			@keydown.tab.prevent
-		>
-			<div class="required-video-dialog">
-				<h2 id="required-video-title" class="text-xl font-bold">إضافة فيديو السيارة</h2>
-				<p>يجب رفع فيديو للسيارة قبل المتابعة.</p>
-				<FileDropAble
-					ref="requiredVideoUpload"
-					:id="car._id"
-					kind="video"
-					:single="true"
-					:video-only="true"
-					accept="video/*"
-					loading-text="جاري رفع الفيديو..."
-					@input="addRequiredVideo"
-				/>
-			</div>
-		</div>
+			:id="car._id"
+			@input="addRequiredVideo"
+			@back="goBack"
+		/>
 
 		<template v-else>
 			<EngineerHeader :car="car" />
@@ -32,32 +16,14 @@
 			<Videos :car="car" />
 			<Sections :car="car" />
 
-			<div class="container sticky bottom-4 flex gap-4 justify-center">
-				<button :disabled="loading" @click="save" class="btn d-block bg-green-600">
-					<Loader v-show="loading" />
-
-					<div v-show="!loading">
-						<span v-if="!car.updated && car.saved">
-							طباعه
-							<font-awesome-icon :icon="['fas', 'print']" />
-						</span>
-
-						<span v-else>
-							حفظ
-							<font-awesome-icon :icon="['fas', 'floppy-disk']" />
-						</span>
-					</div>
-				</button>
-
-				<button
-					v-if="car.saved || !car.updated"
-					@click="$router.push('/exclusive')"
-					class="btn d-block red"
-				>
-					رجوع
-					<font-awesome-icon :icon="['fas', 'arrow-left']" />
-				</button>
-			</div>
+			<SaveBar
+				:saved="car.saved"
+				:dirty="car.updated"
+				:loading="loading"
+				@save="save"
+				@print="print"
+				@back="$router.push('/exclusive')"
+			/>
 		</template>
 	</div>
 	<div v-else-if="notFound" class="container text-center pt-12 flex flex-col items-center gap-4">
@@ -80,7 +46,7 @@ import Videos from "@/components/engineer/Videos";
 import Sections from "@/components/engineer/Sections";
 
 import { mapActions } from "vuex";
-let skipCheck = true;
+import { carSnapshot } from "@/plugins/car-snapshot";
 
 export default {
 	middleware: "exclusive",
@@ -92,6 +58,11 @@ export default {
 		notFound: false,
 		fetching: false,
 		triedDB: false,
+		leavingOnPurpose: false,
+		// baseline = snapshot of the car as the server last got it (or as it
+		// was opened); car.updated is true only while the car differs from it
+		baseline: null,
+		dirtyAtLoad: false,
 	}),
 	computed: {
 		requiresVideo() {
@@ -114,18 +85,21 @@ export default {
 	methods: {
 		...mapActions({ setAlert: "alert/add" }),
 
+		// the back button on the video popup: leaving on purpose is allowed,
+		// only accidental navigation away is blocked
+		goBack() {
+			this.leavingOnPurpose = true;
+			this.$router.push("/exclusive");
+		},
+
 		checkVideoBeforeLeaving(next) {
-			if (!this.requiresVideo) return next();
+			if (!this.requiresVideo || this.leavingOnPurpose) return next();
 			this.setAlert({ text: "يجب رفع فيديو للسيارة قبل المغادرة", error: true });
 			next(false);
 		},
 
+		// RequiredVideoPopup only emits a checked, non-empty url
 		addRequiredVideo(url) {
-			if (typeof url !== "string" || !url.trim()) {
-				console.error("Video upload returned an invalid URL");
-				this.setAlert({ text: "تعذر رفع الفيديو، حاول مرة أخرى", error: true });
-				return;
-			}
 			this.$set(this.car, "videos", [...(this.car.videos || []), { video: url, description: "" }]);
 		},
 
@@ -135,9 +109,17 @@ export default {
 			event.returnValue = "";
 		},
 
+		// compare with the baseline instead of guessing from "something changed":
+		// getCar() re-assigns car.sections on every list update, which used to
+		// flip the button back to "حفظ" right after saving
 		update() {
-			if (!skipCheck) this.car.updated = true;
-			skipCheck = false;
+			if (!this.car || this.baseline == null) return;
+			const dirty = this.dirtyAtLoad || carSnapshot(this.car) !== this.baseline;
+			if (this.car.updated !== dirty) this.car.updated = dirty;
+		},
+
+		print() {
+			open("/print/" + this.$route.params.id + "?pdf");
 		},
 
 		save() {
@@ -148,9 +130,8 @@ export default {
 				return this.setAlert({ text: "تاكد من بيانات الدفع", error: true });
 			}
 
-			// print
-			if (!this.car.updated && this.car.saved)
-				return open("/print/" + this.$route.params.id + "?pdf");
+			// nothing changed since the last save: the button is "طباعه"
+			if (!this.car.updated && this.car.saved) return this.print();
 
 			// remove client
 			if (this.car.payment !== "أجل") delete this.car.client;
@@ -166,12 +147,16 @@ export default {
 			let url = "/cars-exclusive/update";
 			if (!this.car.saved) url = "/cars-exclusive/save";
 
+			// what the server gets — edits typed while the request runs stay "unsaved"
+			const sent = carSnapshot(this.car);
+
 			this.$axios
 				.$post(url, this.car)
 				.then((res) => {
+					this.baseline = sent;
+					this.dirtyAtLoad = false;
 					this.car.saved = true;
-					this.car.updated = false;
-					skipCheck = true;
+					this.car.updated = carSnapshot(this.car) !== sent;
 
 					this.setAlert({ text: "تم الحفظ" });
 
@@ -203,7 +188,6 @@ export default {
 				try {
 					const saved = await this.$axios.$get("/cars-exclusive/" + id);
 					this.car = { ...saved, saved: true, updated: false };
-					skipCheck = true;
 				} catch (err) {
 					// it may still be a draft the socket has not delivered yet,
 					// the watcher below picks it up and clears this
@@ -223,6 +207,13 @@ export default {
 
 			if (this.car.sections.length == 0) this.car.sections = sections;
 
+			// first time this car is opened here: remember how it looks now
+			// (after the sections above, so filling them is not an "edit")
+			if (this.baseline == null) {
+				this.baseline = carSnapshot(this.car);
+				this.dirtyAtLoad = Boolean(this.car.updated);
+			}
+
 			this.socket.emit("join-room", this.car._id);
 		},
 	},
@@ -238,21 +229,12 @@ export default {
 	},
 
 	watch: {
-		requiresVideo(required) {
-			if (required) {
-				this.$nextTick(() => {
-					const uploader = this.$refs.requiredVideoUpload;
-					const input = uploader && uploader.$el.querySelector('input[type="file"]');
-					if (input) input.focus();
-				});
-			}
-		},
 		cars() {
 			this.getCar();
 		},
 		car: {
-			handler(c, l) {
-				if (l) this.update();
+			handler() {
+				this.update();
 			},
 			deep: true,
 		},
@@ -270,25 +252,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.required-video-overlay {
-	position: fixed;
-	inset: 0;
-	z-index: 100;
-	display: grid;
-	place-items: center;
-	overflow-y: auto;
-	padding: 1rem;
-	background: rgba(0, 0, 0, 0.6);
-}
-
-.required-video-dialog {
-	width: min(100%, 560px);
-	padding: 1.5rem;
-	border-radius: 0.75rem;
-	background: white;
-	text-align: center;
-}
-
 .red {
 	background: rgb(186, 38, 38);
 

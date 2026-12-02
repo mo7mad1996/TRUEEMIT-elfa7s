@@ -75,7 +75,7 @@
     <section>
       <h4>تقرير خاص</h4>
 
-      <Special base="/cars-exclusive" :user="selected" />
+      <Special base="/cars-exclusive" :user="selected" :pays_enabled="false" />
     </section>
   </div>
 </template>

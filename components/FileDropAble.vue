@@ -25,8 +25,7 @@
 						</svg>
 					</div>
 					<h3 class="drop-title">أسقِط الملفات هنا</h3>
-					<p class="drop-subtitle underline">"أو انقر للتصفح"</p>
-					<input
+					<p class="drop-subtitle underline">"أو انقر للتصفح"</p>					<input
 						type="file"
 						@change="handleFileSelect"
 						:multiple="!single"
@@ -36,7 +35,10 @@
 					/>
 				</div>
 
-				<div v-if="loading" class="upload-loading">
+				<div v-if="loading && branded" class="upload-loading">
+					<TrueemitLoader :label="loadingText || 'جاري رفع الملف...'" :progress="progress" />
+				</div>
+				<div v-else-if="loading" class="upload-loading">
 					<font-awesome-icon :icon="['fas', 'spinner']" spin class="text-3xl" />
 					<span>{{ loadingText || "جاري رفع الصور..." }}</span>
 				</div>
@@ -77,10 +79,10 @@
 
 <script>
 import { mapActions } from "vuex";
-import { UPLOAD_URL, MAX_SIZE } from "~/plugins/upload";
+import { UPLOAD_URL, MAX_SIZE, MAX_SIZE_TEXT } from "~/plugins/upload";
 
 // the api answers with 413 { code: "413", message: "Request Entity Too Large" }
-// when the file is bigger than the allowed size (30 MB with the presigned
+// when the file is bigger than the allowed size (5 GB with the presigned
 // upload, see plugins/upload.js). when the 413 comes from the edge (no cors
 // headers) only a network error is seen, so anything bigger than this is
 // reported as "too large" too instead of a meaningless generic error.
@@ -99,6 +101,8 @@ export default {
 		loadingText: String,
 		single: Boolean,
 		videoOnly: Boolean,
+		// show the TRUEEMIT wordmark loader (TrueemitLoader) instead of the spinner
+		branded: Boolean,
 	},
 	data() {
 		return {
@@ -106,6 +110,7 @@ export default {
 			files: [],
 			dragCounter: 0,
 			loading: false,
+			progress: 0,
 			deleting: [],
 		};
 	},
@@ -149,8 +154,24 @@ export default {
 		},
 
 		async appendFiles(files) {
-			const list = Array.from(files);
+			let list = Array.from(files);
 			if (!list.length || this.loading) return;
+
+			// check the size before anything is sent: files over the api limit
+			// (MAX_SIZE, see plugins/upload.js) are rejected here, the rest go on
+			const tooBig = list.filter((file) => file.size > MAX_SIZE);
+			if (tooBig.length) {
+				const text = tooBig
+					.map(
+						(file) =>
+							`حجم الملف "${file.name}" كبير جدًا${this.fileSize(file)} — الحد الأقصى ${MAX_SIZE_TEXT}`,
+					)
+					.join("\n");
+				this.setAlert({ text, error: true });
+				this.$emit("error", text);
+				list = list.filter((file) => file.size <= MAX_SIZE);
+				if (!list.length) return;
+			}
 			if (this.single && list.length !== 1) {
 				this.setAlert({ text: "يرجى اختيار ملف فيديو واحد", error: true });
 				return;
@@ -162,15 +183,24 @@ export default {
 
 			this.loading = true;
 			this.$emit("loading", true);
+
+			// overall progress of this batch: bytes sent / bytes to send
+			const sent = list.map(() => 0);
+			const total = list.reduce((sum, file) => sum + file.size, 0) || 1;
+			this.setProgress(0);
+
 			// every file is handled on its own so one rejected file
 			// does not cancel the ones that can still be uploaded
 			const errors = [];
 			try {
 				await Promise.all(
-					list.map(async (file) => {
+					list.map(async (file, i) => {
 						try {
 							// send request
-							const res = await this.appendFile(file);
+							const res = await this.appendFile(file, (loaded) => {
+								sent[i] = loaded;
+								this.setProgress(sent.reduce((a, b) => a + b, 0) / total);
+							});
 
 							// update dom
 							this.$emit("input", res.url);
@@ -214,8 +244,16 @@ export default {
 		},
 
 		// stored under {branch}/{car id}/{kind} on the external api (plugins/upload.js)
-		appendFile(file) {
-			return this.$upload(file, { id: this.id, kind: this.kind });
+		appendFile(file, onProgress) {
+			return this.$upload(file, { id: this.id, kind: this.kind }, { onProgress });
+		},
+
+		// 0..100, also sent to the parent as the "progress" event
+		setProgress(ratio) {
+			const percent = Math.min(100, Math.max(0, Math.round(ratio * 100)));
+			if (percent === this.progress) return;
+			this.progress = percent;
+			this.$emit("progress", percent);
 		},
 
 		async removeFile(fileName) {

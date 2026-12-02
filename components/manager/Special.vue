@@ -11,7 +11,13 @@
       </div>
     </div>
 
-    <Charts v-if="cars" :data="filtered" :x="charts.x" :y="charts.y" />
+    <Charts
+      v-if="cars"
+      :data="filtered"
+      :x="charts.x"
+      :y="charts.y"
+      :pays_enabled="pays_enabled"
+    />
   </section>
 </template>
 
@@ -20,11 +26,14 @@
 import Charts from "@/components/manager/charts";
 
 export default {
-  // `base` picks the collection (/cars or /cars-exclusive) and `user` narrows
-  // an exclusive report down to a single company
+  // `base` picks the collection (/cars or /cars-exclusive) — or several, as an
+  // array, whose cars are merged — and `user` narrows an exclusive report down
+  // to a single company
   props: {
-    base: { type: String, default: "/cars" },
+    base: { type: [String, Array], default: "/cars" },
     user: { type: String, default: "" },
+    // client payments belong to the shop — off for an exclusive-only report
+    pays_enabled: { type: Boolean, default: true },
     // optional report-wide filters from the statistics page
     service: { type: String, default: "" },
     payment: { type: String, default: "" },
@@ -48,6 +57,9 @@ export default {
     user() {
       this.getData(this.start, this.end);
     },
+    base() {
+      this.getData(this.start, this.end);
+    },
   },
   methods: {
     async getData(s, e) {
@@ -60,13 +72,15 @@ export default {
       const start_timestamp = Math.min(start, end);
       const end_timestamp = Math.max(start, end) + one_day;
 
-      // request
-      const data = await this.$axios.$get(
-        `${this.base}/special/${start_timestamp}/${end_timestamp}`,
-        { params: this.user ? { user: this.user } : {} }
+      // request — one per collection, merged into one list
+      const params = this.user ? { user: this.user } : {};
+      const lists = await Promise.all(
+        [].concat(this.base).map((base) =>
+          this.$axios.$get(`${base}/special/${start_timestamp}/${end_timestamp}`, { params })
+        )
       );
 
-      this.cars = data;
+      this.cars = lists.flat();
     },
   },
   computed: {

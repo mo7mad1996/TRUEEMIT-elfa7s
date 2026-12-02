@@ -46,6 +46,13 @@
 			</div>
 
 			<!-- report-wide filters -->
+			<label class="field" v-if="tab !== 'exclusive'">
+				<span class="field-label">المصدر</span>
+				<select v-model="source">
+					<option v-for="s in sources" :key="s.key" :value="s.key">{{ s.label }}</option>
+				</select>
+			</label>
+
 			<label class="field">
 				<span class="field-label">الخدمة</span>
 				<select v-model="service">
@@ -63,11 +70,11 @@
 			</label>
 
 			<button
-				v-if="service || payment"
+				v-if="service || payment || source !== 'all'"
 				class="btn btn-outline reset"
-				@click="service = payment = ''"
+				@click="resetFilters"
 			>
-				خذف الفلاتر
+				جذف الفلاتر
 				<font-awesome-icon :icon="['fas', 'xmark']" />
 			</button>
 		</div>
@@ -80,18 +87,30 @@
 					<span class="count">{{ activeCars.length }}</span>
 					سياره.
 				</h4>
+				<!-- where the cars come from, when both sources are counted -->
+				<p v-if="source === 'all'" class="source-split">
+					المركز: <b>{{ splitCount.center }}</b> · الشركات الخاصة:
+					<b>{{ splitCount.exclusive }}</b>
+				</p>
 				<Charts
-					:key="activePeriod.key + service + payment"
+					:key="activePeriod.key + service + payment + source"
 					:data="activeCars"
 					:x="activeBuckets.x"
 					:y="activeBuckets.y"
 					:time="activePeriod.days"
+					:pays_enabled="source !== 'exclusive'"
 				/>
 			</template>
 
 			<template v-else-if="tab === 'custom'">
 				<h4>تقرير خاص</h4>
-				<Special :service="service" :payment="payment" />
+				<Special
+					:key="source"
+					:base="sourceBases"
+					:service="service"
+					:payment="payment"
+					:pays_enabled="source !== 'exclusive'"
+				/>
 			</template>
 
 			<template v-else>
@@ -138,7 +157,14 @@ export default {
 			menu: false,
 			service: "",
 			payment: "",
-			payments: ["كاش", "شبكة", "أجل"],
+			payments: ["كاش", "تحويل", "أجل"],
+			// which cars the period reports and the custom report count
+			source: "all",
+			sources: [
+				{ key: "all", label: "الكل (المركز + الشركات الخاصة)" },
+				{ key: "center", label: "المركز فقط" },
+				{ key: "exclusive", label: "الشركات الخاصة فقط" },
+			],
 			// mirror of the services in components/engineer/header.vue
 			services: [
 				"VIP",
@@ -165,14 +191,41 @@ export default {
 		};
 	},
 	computed: {
-		// raw cars of each period, keyed by the period length in days
-		raw() {
+		// the shop's own cars of each period, keyed by the period length in days
+		center() {
 			return {
 				1: this.last1,
 				3: this.last3,
 				7: this.last7,
 				30: this.last30,
 				365: this.last_year,
+			};
+		},
+		// the cars each period report counts: the shop's, the exclusive
+		// companies', or both, depending on the "المصدر" filter
+		raw() {
+			return Object.fromEntries(
+				periods.map((d) => {
+					const center = this.source === "exclusive" ? [] : this.center[d] || [];
+					const exclusive = this.source === "center" ? [] : this.exclusive[d] || [];
+					return [d, [...center, ...exclusive]];
+				}),
+			);
+		},
+		// the custom report fetches from the same sources (a computed, so the
+		// array keeps its identity and Special does not refetch on every render)
+		sourceBases() {
+			if (this.source === "center") return ["/cars"];
+			if (this.source === "exclusive") return ["/cars-exclusive"];
+			return ["/cars", "/cars-exclusive"];
+		},
+		// how many of the active period's cars come from each source
+		splitCount() {
+			if (!this.activePeriod) return { center: 0, exclusive: 0 };
+			const d = this.activePeriod.days;
+			return {
+				center: this.applyFilters(this.center[d] || []).length,
+				exclusive: this.applyFilters(this.exclusive[d] || []).length,
 			};
 		},
 		activePeriod() {
@@ -219,6 +272,11 @@ export default {
 		},
 	},
 	methods: {
+		resetFilters() {
+			this.service = "";
+			this.payment = "";
+			this.source = "all";
+		},
 		// pick a view from the dropdown and close it
 		select(key) {
 			this.tab = key;
@@ -544,6 +602,18 @@ export default {
 	color: var(--cyan-edge);
 	padding: 0.05em 0.45em;
 	font-variant-numeric: tabular-nums;
+}
+
+// "المركز: n · الشركات الخاصة: m" under the period title
+.source-split {
+	margin: -0.75em 0 1.25em;
+	font-size: 0.9em;
+	color: var(--warm);
+
+	b {
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

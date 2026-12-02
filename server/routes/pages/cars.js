@@ -13,9 +13,22 @@ module.exports = (router) => {
 	});
 
 	router.post("/save", async (req, res) => {
-		const car = new Car(req.body);
+		// a new car report must have at least one video
+		const { videos } = req.body || {};
+		if (
+			!Array.isArray(videos) ||
+			!videos.some((item) => item && typeof item.video === "string" && item.video.trim())
+		) {
+			return res.status(400).json({ error: "يجب رفع فيديو للسيارة قبل الحفظ" });
+		}
 
-		car.save().then(() => res.json(true));
+		try {
+			await new Car(req.body).save();
+			return res.json(true);
+		} catch (error) {
+			console.error("تعذر حفظ السيارة:", error);
+			return res.status(500).json({ error: "تعذر حفظ السيارة" });
+		}
 	});
 	router.post("/update", (req, res) => {
 		const client = req.body.client || null;

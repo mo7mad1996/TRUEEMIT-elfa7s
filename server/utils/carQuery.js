@@ -21,7 +21,7 @@ const SEARCH_FIELDS = ["car_id", "vin_no", "type", "model", "service", "represen
  *             (AND), each across the fields (OR), mirroring the old client-side
  *             multi-box search.
  *   - status  "paid" | "deferred" (آجل غير مسدّد)
- *   - payment payment method: كاش | شبكة | أجل
+ *   - payment payment method: كاش | تحويل | أجل
  *   - service exact service name
  *   - start   range start (timestamp ms or date string) on `date`
  *   - end     range end
@@ -43,7 +43,7 @@ function buildCarFilter(query = {}) {
 	if (payment) and.push({ payment });
 	if (service) and.push({ service });
 
-	// آجل غير مسدّد vs. مدفوع (كاش/شبكة أو تم سداد الآجل)
+	// آجل غير مسدّد vs. مدفوع (كاش/تحويل أو تم سداد الآجل)
 	if (status === "deferred") and.push({ payment: "أجل", is_payed: { $ne: true } });
 	else if (status === "paid")
 		and.push({ $or: [{ payment: { $ne: "أجل" } }, { is_payed: true }] });

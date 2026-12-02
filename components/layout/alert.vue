@@ -37,7 +37,7 @@ export default {
 .alert {
   padding: 5px;
   position: fixed;
-  bottom: -10%;
+  bottom: -400px;
   left: min(10vw, 100px);
   transition: 0.4s;
   border: 2px solid #c7e1cd;

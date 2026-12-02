@@ -79,7 +79,7 @@ export default {
 	},
 	name: "Charts",
 	data: () => ({
-		labels: ["أجل", "كاش", "شبكة", ""],
+		labels: ["أجل", "كاش", "تحويل", ""],
 		// Seline palette — one cyan accent on warm neutrals (see DESIGN.md)
 		palette: ["#3ba6f1", "#1c1917", "#a8a29e", "#d6d3d1"],
 		pays: [],
