@@ -1,6 +1,24 @@
 <template>
   <div class="container">
-    <section v-if="['manager'].includes($auth.user.job)">
+    <!-- every form lives in its own tab. v-show (not v-if) keeps unsaved
+         edits when switching tabs -->
+    <nav v-if="tabs.length > 1" class="settings-tabs" role="tablist">
+      <button
+        v-for="t in tabs"
+        :key="t.key"
+        type="button"
+        role="tab"
+        :aria-selected="tab === t.key ? 'true' : 'false'"
+        :class="['settings-tab', { active: tab === t.key }]"
+        @click="tab = t.key"
+      >
+        <font-awesome-icon :icon="t.icon" />
+        {{ t.label }}
+      </button>
+    </nav>
+
+    <!-- tab: shop (manager) -->
+    <section v-if="isManager" v-show="tab === 'shop'">
       <h3>المؤسسة</h3>
 
       <form class="simple_form" @submit.prevent="update__shop">
@@ -122,9 +140,8 @@
       </form>
     </section>
 
-    <hr v-if="['manager'].includes($auth.user.job)" />
-
-    <section>
+    <!-- tab: account (everybody) -->
+    <section v-show="tab === 'account'">
       <h3>المستخدم</h3>
 
       <form class="simple_form" @submit.prevent="update_user">
@@ -200,142 +217,6 @@
           <input v-model="user.api_key" />
         </div>
 
-        <!-- sections -->
-        <section v-if="['exclusive'].includes($auth.user.job)" class="">
-          <h3>الاقسام</h3>
-
-          <!-- no data -->
-          <div
-            v-if="!user.sections.length"
-            class="py-12 text-center text-gray-400 flex gap-4 justify-center flex-col"
-          >
-            <font-awesome-icon
-              icon="fa-solid fa-folder-open"
-              class="text-3xl"
-            />
-
-            <span class="text-xs"> ما من اقسام </span>
-          </div>
-
-          <!-- section data -->
-          <main class="grid md:grid-cols-3 gap-4">
-            <div
-              v-for="(section, n) in user.sections"
-              :key="n"
-              class="shadow p-4 rounded bg-white flex flex-col gap-2 relative group/section"
-            >
-              <!-- title -->
-              <button
-                @click="
-                  user.sections = user.sections.filter((i, a) => {
-                    return n != a;
-                  })
-                "
-                type="button"
-                class="absolute left-1 top-1 rounded bg-red-100 p-1 aspect-square group-hover/section:grid place-content-center hidden cursor-pointer"
-              >
-                <font-awesome-icon
-                  icon="fa-solid fa-close"
-                  class="text-red-600"
-                />
-              </button>
-
-              <input
-                v-model="section.title"
-                class="px-4 py-2 border rounded-md !outline-none block w-full"
-                placeholder="اسم القسم."
-              />
-
-              <input
-                v-model="section.title_en"
-                class="px-4 py-2 border rounded-md !outline-none block w-full"
-                placeholder="اسم القسم (EN)."
-              />
-
-              <!-- list -->
-              <div class="flex-1 max-h-96 overflow-auto">
-                <ul
-                  class="text-slate-400 flex items-center justify-between group hover:bg-neutral-50 p-2"
-                  v-for="(item, n) in section.items"
-                >
-                  <li class="flex flex-col gap-2 border-r pr-4">
-                    <div>
-                      {{ item?.name }}
-                    </div>
-
-                    <div>
-                      {{ item?.name_en }}
-                    </div>
-                  </li>
-
-                  <button
-                    @click="
-                      section.items = section.items.filter((i, a) => {
-                        return n != a;
-                      })
-                    "
-                    type="button"
-                    class="rounded bg-red-100 p-1 aspect-square group-hover:grid place-content-center hidden cursor-pointer"
-                  >
-                    <font-awesome-icon
-                      icon="fa-solid fa-close"
-                      class="text-red-600"
-                    />
-                  </button>
-                </ul>
-              </div>
-
-              <!-- add list item -->
-              <form
-                class="flex gap-2 border-t pt-2"
-                @submit.prevent.stop="
-                  section.items = [
-                    ...section.items,
-                    { name: section.append, name_en: section.append_en },
-                  ];
-                  section.append = '';
-                  section.append_en = '';
-                "
-              >
-                <div class="flex-1">
-                  <input
-                    placeholder="اسم العنصر..."
-                    v-model="section.append"
-                    class="px-4 py-2 border rounded-md !outline-none block w-full"
-                  />
-                  <input
-                    placeholder="اسم العنصر... (EN)"
-                    v-model="section.append_en"
-                    class="px-4 py-2 border rounded-md !outline-none block w-full mt-2"
-                  />
-                </div>
-                <button class="btn !bg-transparent !text-blue-700">
-                  <font-awesome-icon icon="fa-solid fa-plus" />
-                </button>
-              </form>
-            </div>
-          </main>
-
-          <!-- add a new section -->
-          <button
-            class="w-full border border-blue-600 rounded py-3 mt-6 text-blue-600 hover:bg-blue-600 hover:text-white"
-            type="button"
-            @click="
-              user.sections = [
-                ...user.sections,
-                { title: '', items: [], append: '' },
-              ]
-            "
-          >
-            <font-awesome-icon
-              icon="fa-solid fa-file-circle-plus"
-              class="mx-2"
-            />
-
-            أضف قسم
-          </button>
-        </section>
-
         <button type="submit" class="btn" :disabled="user.loading">
           <Loader v-if="user.loading" />
           <template v-else>
@@ -344,6 +225,156 @@
           </template>
         </button>
       </form>
+    </section>
+
+    <!-- tab: sections (exclusive) — saved with the same request as the account -->
+    <section v-if="isExclusive" v-show="tab === 'sections'">
+      <h3>الاقسام</h3>
+
+      <!-- no data -->
+      <div
+        v-if="!user.sections.length"
+        class="py-12 text-center text-gray-400 flex gap-4 justify-center flex-col"
+      >
+        <font-awesome-icon
+          icon="fa-solid fa-folder-open"
+          class="text-3xl"
+        />
+
+        <span class="text-xs"> ما من اقسام </span>
+      </div>
+
+      <!-- section data -->
+      <main class="grid md:grid-cols-3 gap-4">
+        <div
+          v-for="(section, n) in user.sections"
+          :key="n"
+          class="shadow p-4 rounded bg-white flex flex-col gap-2 relative group/section"
+        >
+          <!-- title -->
+          <button
+            @click="
+              user.sections = user.sections.filter((i, a) => {
+                return n != a;
+              })
+            "
+            type="button"
+            class="absolute left-1 top-1 rounded bg-red-100 p-1 aspect-square group-hover/section:grid place-content-center hidden cursor-pointer"
+          >
+            <font-awesome-icon
+              icon="fa-solid fa-close"
+              class="text-red-600"
+            />
+          </button>
+
+          <input
+            v-model="section.title"
+            class="px-4 py-2 border rounded-md !outline-none block w-full"
+            placeholder="اسم القسم."
+          />
+
+          <input
+            v-model="section.title_en"
+            class="px-4 py-2 border rounded-md !outline-none block w-full"
+            placeholder="اسم القسم (EN)."
+          />
+
+          <!-- list -->
+          <div class="flex-1 max-h-96 overflow-auto">
+            <ul
+              class="text-slate-400 flex items-center justify-between group hover:bg-neutral-50 p-2"
+              v-for="(item, n) in section.items"
+            >
+              <li class="flex flex-col gap-2 border-r pr-4">
+                <div>
+                  {{ item?.name }}
+                </div>
+
+                <div>
+                  {{ item?.name_en }}
+                </div>
+              </li>
+
+              <button
+                @click="
+                  section.items = section.items.filter((i, a) => {
+                    return n != a;
+                  })
+                "
+                type="button"
+                class="rounded bg-red-100 p-1 aspect-square group-hover:grid place-content-center hidden cursor-pointer"
+              >
+                <font-awesome-icon
+                  icon="fa-solid fa-close"
+                  class="text-red-600"
+                />
+              </button>
+            </ul>
+          </div>
+
+          <!-- add list item -->
+          <form
+            class="flex gap-2 border-t pt-2"
+            @submit.prevent.stop="
+              section.items = [
+                ...section.items,
+                { name: section.append, name_en: section.append_en },
+              ];
+              section.append = '';
+              section.append_en = '';
+            "
+          >
+            <div class="flex-1">
+              <input
+                placeholder="اسم العنصر..."
+                v-model="section.append"
+                class="px-4 py-2 border rounded-md !outline-none block w-full"
+              />
+              <input
+                placeholder="اسم العنصر... (EN)"
+                v-model="section.append_en"
+                class="px-4 py-2 border rounded-md !outline-none block w-full mt-2"
+              />
+            </div>
+            <button class="btn !bg-transparent !text-blue-700">
+              <font-awesome-icon icon="fa-solid fa-plus" />
+            </button>
+          </form>
+        </div>
+      </main>
+
+      <!-- add a new section -->
+      <button
+        class="w-full border border-blue-600 rounded py-3 mt-6 text-blue-600 hover:bg-blue-600 hover:text-white"
+        type="button"
+        @click="
+          user.sections = [
+            ...user.sections,
+            { title: '', items: [], append: '' },
+          ]
+        "
+      >
+        <font-awesome-icon
+          icon="fa-solid fa-file-circle-plus"
+          class="mx-2"
+        />
+
+        أضف قسم
+      </button>
+
+      <!-- no outer <form> here: each section has its own "add item" form -->
+      <button
+        type="button"
+        class="btn save-btn mt-6"
+        :disabled="user.loading"
+        @click="update_user"
+      >
+        <Loader v-if="user.loading" />
+        <template v-else>
+          <font-awesome-icon icon="fa-solid fa-save" />
+          <span>حفظ الاقسام</span>
+        </template>
+      </button>
     </section>
 
     <!-- confirm password modal -->
@@ -405,7 +436,25 @@ export default {
       user: { ...this.$auth.user, new_pass: "", loading: false },
       shop: { ...this.$shop, loading: false },
       pwd: { show: false, value: "", resolve: null },
+      // the open tab — the manager starts on the shop, everyone else on the account
+      tab: this.$auth.user.job == "manager" ? "shop" : "account",
     };
+  },
+  computed: {
+    isManager() {
+      return this.$auth.user.job == "manager";
+    },
+    isExclusive() {
+      return this.$auth.user.job == "exclusive";
+    },
+    // only the tabs this user has a form for
+    tabs() {
+      return [
+        this.isManager && { key: "shop", label: "المؤسسة", icon: ["fas", "building"] },
+        { key: "account", label: "الحساب", icon: ["fas", "user"] },
+        this.isExclusive && { key: "sections", label: "الاقسام", icon: ["fas", "folder-open"] },
+      ].filter(Boolean);
+    },
   },
   head: () => ({
     title: "الإعدادات",
@@ -526,6 +575,42 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.settings-tabs {
+  display: flex;
+  gap: 0.5em;
+  margin: 1em 0 0;
+  overflow-x: auto;
+  border-bottom: 1px solid #d4dbe3;
+}
+
+.settings-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.7em 1.2em;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: #5b6b7a;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: #1f2d3a;
+  }
+
+  &.active {
+    color: #3c5ab4;
+    border-bottom-color: #3c5ab4;
+  }
+}
+
+.save-btn {
+  width: 100%;
+}
+
 section {
   margin: 1em 0;
   padding: 1em;
