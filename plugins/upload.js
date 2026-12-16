@@ -3,30 +3,32 @@
 // the api stores it under `cars/files/<dir>/`, and dir is built here so all
 // uploads follow one layout:
 //
-//   {branch}/{car-id}/image   car images, note images, section images
-//   {branch}/{car-id}/video   car videos
-//   {branch}/{car-id}/file    the computer scan pdf
-//   {branch}/logos            shop / exclusive user logos
+//   {branch}/{car-id}/car-images   car images, note images, section images
+//   {branch}/{car-id}/videos       car videos
+//   {branch}/{car-id}/pdfs         the computer scan pdf
+//   {branch}/branch-logos          shop / exclusive user logos
 //
 // {branch} is SHOP_BRANCH, sent by GET /api/trueemit/shop as `$shop.branch`.
 // docs: https://api.trueemit.dev/docs/management#/Files
 export const UPLOAD_URL = "https://api.trueemit.dev/cars/images";
 export const PRESIGN_URL = "https://api.trueemit.dev/cars/images/upload-url";
-export const KINDS = ["image", "video", "file"];
+// FileDropAble `kind` -> folder under the car id
+export const FOLDERS = { image: "car-images", video: "videos", file: "pdfs" };
+export const LOGOS_FOLDER = "branch-logos";
 
 // POST /cars/images goes through vercel and is capped at 4.5 MB;
-// the presigned direct-to-r2 upload takes up to 30 MB
+// the presigned direct-to-r2 upload (POST /cars/images/upload-url) takes up to 5 GB
 export const DIRECT_LIMIT = 4.5 * 1024 * 1024;
-export const MAX_SIZE = 30 * 1024 * 1024;
+export const MAX_SIZE = 5 * 1024 * 1024 * 1024;
 
 // keep each path segment a plain folder name (no "/" or ".." from an id)
 const clean = (v) => String(v || "").replace(/[^\w-]/g, "");
 
 export function uploadDir(branch, { id, kind = "image", logo = false } = {}) {
 	const root = clean(branch) || "default";
-	if (logo) return `${root}/logos`;
+	if (logo) return `${root}/${LOGOS_FOLDER}`;
 
-	const folder = KINDS.includes(kind) ? kind : "file";
+	const folder = FOLDERS[kind] || FOLDERS.file;
 	const car = clean(id);
 	return car ? `${root}/${car}/${folder}` : `${root}/${folder}`;
 }
