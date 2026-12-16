@@ -432,7 +432,7 @@ export default {
 				// if user has logo
 				if (["exclusive"].includes(this.$auth.user.job))
 					if (this.new_logo) {
-						const { url } = await this.saveFile(`users/${this.user._id}`);
+						const { url } = await this.saveFile();
 
 						this.user.logo = url;
 						this.$auth.user.logo = url;
@@ -454,19 +454,11 @@ export default {
 				this.user.loading = false;
 			}
 		},
-		async saveFile(path = null) {
+		// stored under {branch}/branch-logos (plugins/upload.js)
+		async saveFile() {
 			try {
 				if (Array.from(this.$refs.file.files).length) {
-					let formData = new FormData();
-					formData.append("file", this.$refs.file.files[0], this.$refs.file.files[0].filename);
-
-					if (path) formData.append("path", path);
-
-					return this.$axios.$post("https://api.trueemit.dev/cars/images", formData, {
-						headers: {
-							"Content-Type": "multipart/form-data",
-						},
-					});
+					return await this.$upload(this.$refs.file.files[0], { logo: true });
 				}
 			} catch (err) {
 				console.error(err);
