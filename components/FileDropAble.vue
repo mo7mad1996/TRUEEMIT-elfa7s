@@ -80,7 +80,7 @@ import { mapActions } from "vuex";
 import { UPLOAD_URL, MAX_SIZE } from "~/plugins/upload";
 
 // the api answers with 413 { code: "413", message: "Request Entity Too Large" }
-// when the file is bigger than the allowed size (30 MB with the presigned
+// when the file is bigger than the allowed size (5 GB with the presigned
 // upload, see plugins/upload.js). when the 413 comes from the edge (no cors
 // headers) only a network error is seen, so anything bigger than this is
 // reported as "too large" too instead of a meaningless generic error.
@@ -211,10 +211,12 @@ export default {
 			if (this.deleting.includes(fileName)) return;
 			this.deleting.push(fileName);
 			try {
-				await this.$axios.$delete(UPLOAD_URL, {
-					data: { url: fileName },
-					headers: { "Content-Type": "application/json" },
-				});
+				// DELETE https://api.trueemit.dev/cars/images is disabled on every branch:
+				// files stay on the external api, they are only dropped from the car here.
+				// await this.$axios.$delete(UPLOAD_URL, {
+				// 	data: { url: fileName },
+				// 	headers: { "Content-Type": "application/json" },
+				// });
 				this.$emit("delete", fileName);
 				this.files = this.files.filter((i) => i != fileName);
 			} catch (err) {
