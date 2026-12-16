@@ -498,7 +498,7 @@ export default {
         const ok = await this.check_pass();
         if (!ok) return this.setAlert({ text: "كلمة المرور خطأ", error: true });
 
-        // if user has logo — upload it to {branch}/logos and store the url
+        // if user has logo — upload it to {branch}/branch-logos and store the url
         if (["exclusive"].includes(this.$auth.user.job))
           if (this.new_logo) {
             const logo = await this.uploadLogo();
@@ -528,7 +528,7 @@ export default {
         const ok = await this.check_pass();
         if (!ok) return this.setAlert({ text: "كلمة المرور خطأ", error: true });
 
-        // upload the new logo to {branch}/logos and store its url
+        // upload the new logo to {branch}/branch-logos and store its url
         if (this.new_logo) this.shop.logo = await this.uploadLogo();
 
         await this.$axios.$post("/trueemit/update_client", this.shop);
@@ -541,7 +541,7 @@ export default {
         this.shop.loading = false;
       }
     },
-    // upload the chosen logo to {branch}/logos (plugins/upload.js). if the
+    // upload the chosen logo to {branch}/branch-logos (plugins/upload.js). if the
     // external api can't be reached, fall back to keeping the base64 data url
     // inline on the document, as before, so saving never fails over a logo
     async uploadLogo() {

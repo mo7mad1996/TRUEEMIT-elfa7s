@@ -59,11 +59,11 @@ and the HTTP server itself listens on all interfaces.
   (`remove_all`) wipe the working directory, so be careful when touching them.
 - Car files (images, videos, computer PDFs) and logos are uploaded by the frontend to the external
   API (Cloudflare R2) through `$upload` in `plugins/upload.js`: a presigned
-  `POST https://api.trueemit.dev/cars/images/upload-url?dir=…` + direct `PUT` (≤ 30 MB), with
+  `POST https://api.trueemit.dev/cars/images/upload-url?dir=…` + direct `PUT` (≤ 5 GB), with
   `POST /cars/images` as fallback for files ≤ 4.5 MB. `dir` is always
-  `{BRANCH}/cars/{car _id}` or `{BRANCH}/logo`; `BRANCH` is set once in
+  `{BRANCH}/{car _id}/{car-images|videos|pdfs}` or `{BRANCH}/branch-logos`; `BRANCH` is set once in
   `nuxt.config.js` (`env.BRANCH`, also the self-update branch) — change it per shop branch.
-  `FileDropAble` takes `:id="car._id"`. Logos fall back to an inline base64 data URL
+  `FileDropAble` takes `:id="car._id"` and `kind`. `DELETE /cars/images` calls are commented out. Logos fall back to an inline base64 data URL
   if the upload fails.
 - The older local upload route `/api/upload` (`server/routes/pages/upload.js`, formidable, saves
   under `server/upload/`, served by `06_global_dirs.js`) still exists but the frontend no longer

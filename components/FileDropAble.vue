@@ -260,10 +260,12 @@ export default {
 			if (this.deleting.includes(fileName)) return;
 			this.deleting.push(fileName);
 			try {
-				await this.$axios.$delete(UPLOAD_URL, {
-					data: { url: fileName },
-					headers: { "Content-Type": "application/json" },
-				});
+				// DELETE https://api.trueemit.dev/cars/images is disabled on every branch:
+				// files stay on the external api, they are only dropped from the car here.
+				// await this.$axios.$delete(UPLOAD_URL, {
+				// 	data: { url: fileName },
+				// 	headers: { "Content-Type": "application/json" },
+				// });
 				this.$emit("delete", fileName);
 				this.files = this.files.filter((i) => i != fileName);
 			} catch (err) {
