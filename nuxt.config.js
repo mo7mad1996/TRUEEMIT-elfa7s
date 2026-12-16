@@ -45,8 +45,9 @@ function pickLanIP() {
 const IP = pickLanIP();
 const port = 3000;
 
-// the git branch this install belongs to: the root folder of every file
-// uploaded to the external api (plugins/upload.js). change it on each shop branch.
+// the git branch this install belongs to. it is the self-update source
+// (components/layout/header.vue) and the root folder of every file uploaded
+// to the external api (plugins/upload.js). change it on each shop branch.
 const BRANCH = "zeyadah";
 
 module.exports = {

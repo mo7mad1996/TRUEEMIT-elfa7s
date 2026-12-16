@@ -118,7 +118,7 @@ export default {
 				},
 			],
 			updating: false,
-			update_branch: "zeyadah",
+			update_branch: process.env.BRANCH,
 			time: {
 				full: "",
 				am_pm: "",
