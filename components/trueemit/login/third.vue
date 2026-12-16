@@ -88,17 +88,14 @@ export default {
 			this.submited = true;
 
 			if (Array.from(this.$refs.logo.files).length) {
-				let formdata = new FormData();
-				formdata.append("file", this.$refs.logo.files[0], this.$refs.logo.files[0].filename);
-
-				this.$axios
-					.$post("https://api.trueemit.dev/cars/images", formdata, {
-						headers: {
-							"Content-Type": "multipart/form-data",
-						},
-					})
+				// stored under {branch}/branch-logos (plugins/upload.js)
+				this.$upload(this.$refs.logo.files[0], { logo: true })
 					.then(({ url }) => {
 						this.logo = url;
+					})
+					.catch((err) => {
+						console.error(err);
+						this.submited = false;
 					});
 			} else {
 				this.logo = "/logo/trueemit.png";

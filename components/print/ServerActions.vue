@@ -52,11 +52,10 @@ export default {
 		async ensureRemote(logo) {
 			if (!logo || /^https?:\/\//i.test(logo)) return logo || "";
 			const blob = await (await fetch(logo)).blob();
-			const fd = new FormData();
-			fd.append("file", blob, "logo");
-			const { url } = await this.$axios.$post("https://api.trueemit.dev/cars/images", fd, {
-				headers: { "Content-Type": "multipart/form-data" },
-			});
+			// the presigned upload needs a file name; stored under {branch}/branch-logos
+			const ext = (blob.type.split("/")[1] || "png").split("+")[0].replace(/[^\w]/g, "");
+			const file = new File([blob], `logo.${ext}`, { type: blob.type });
+			const { url } = await this.$upload(file, { logo: true });
 			return url;
 		},
 

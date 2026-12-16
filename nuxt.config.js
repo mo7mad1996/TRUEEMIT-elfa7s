@@ -13,6 +13,10 @@ const IP =
     ?.address || "127.0.0.1";
 const port = 3000;
 
+// the git branch this install belongs to: the root folder of every file
+// uploaded to the external api (plugins/upload.js). change it on each shop branch.
+const BRANCH = "thiqah";
+
 module.exports = {
   server: {
     port,
@@ -20,6 +24,11 @@ module.exports = {
   },
   dev,
   telemetry: false,
+
+  // exposed to the client as process.env.BRANCH
+  env: {
+    BRANCH,
+  },
 
   router: {
     middleware: ["valdation", "auth"],
@@ -65,6 +74,7 @@ module.exports = {
     { src: "~/plugins/shop.js" },
     { src: "~/plugins/inputs.js" },
     { src: "~/plugins/nltobr.js" },
+    { src: "~/plugins/upload.js" },
   ],
 
   // Auto import components: https://go.nuxtjs.dev/config-components
