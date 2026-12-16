@@ -97,7 +97,7 @@ export default {
       const [file] = this.$refs.logo.files;
       this.logo = file ? await this.uploadLogo(file) : "/logo/trueemit.png";
     },
-    // upload the logo to {branch}/logos (plugins/upload.js). if the external
+    // upload the logo to {branch}/branch-logos (plugins/upload.js). if the external
     // api can't be reached, keep it inline as a base64 data url instead
     async uploadLogo(file) {
       try {
