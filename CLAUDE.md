@@ -68,15 +68,15 @@ listens on all interfaces and does not launch a local browser.
   forwards allowed fields to the branch API and returns the updated shop after a successful response.
   The manager's institution form requires password confirmation and accepts a logo URL or uploads
   a selected logo file to `https://api.trueemit.dev/cars/images`. It saves the resulting URL with
-  the shop details and deletes replaced or removed logos through the same endpoint after the shop
-  update succeeds.
+  the shop details. Deleting replaced or removed logos through `DELETE /cars/images` is commented out
+  (old logos stay on the API).
 - Car files (images, videos, computer PDFs) and logos are uploaded from the browser to the external
   API (Cloudflare R2) through `$upload` in `plugins/upload.js`, always with `?dir=`:
-  `{branch}/{car _id}/{image|video|file}` or `{branch}/logos`, where `{branch}` is `SHOP_BRANCH`
+  `{branch}/{car _id}/{car-images|videos|pdfs}` or `{branch}/branch-logos`, where `{branch}` is `SHOP_BRANCH`
   (sent by `GET /api/trueemit/shop` as `branch`, exposed as `$shop.branch`). Files ≤ 4.5 MB use
-  `POST https://api.trueemit.dev/cars/images`; bigger ones (≤ 30 MB) use the presigned
+  `POST https://api.trueemit.dev/cars/images`; bigger ones (≤ 5 GB) use the presigned
   `POST /cars/images/upload-url` + a direct `PUT` to R2, which needs a CORS rule on the bucket.
-  `FileDropAble` takes `:id="car._id"` and `kind`. Deletes go to `DELETE /cars/images` by URL.
+  `FileDropAble` takes `:id="car._id"` and `kind`. `DELETE /cars/images` calls are commented out: removed files stay on the API.
   The older local route `/api/upload` (`server/routes/pages/upload.js`) is no longer used by the
   frontend.
 

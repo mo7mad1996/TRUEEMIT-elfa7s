@@ -530,7 +530,7 @@ export default {
         const ok = await this.check_pass();
         if (!ok) return this.setAlert({ text: "كلمة المرور خطأ", error: true });
 
-        // if user has logo — upload it to {branch}/logos and store the url
+        // if user has logo — upload it to {branch}/branch-logos and store the url
         if (["exclusive"].includes(this.$auth.user.job))
           if (this.new_logo) {
             const logo = await this.uploadUserLogo();
@@ -624,10 +624,12 @@ export default {
         if (this.$refs.shopLogoInput) this.$refs.shopLogoInput.value = "";
 
         try {
-          await this.$axios.$delete("https://api.trueemit.dev/cars/images", {
-            data: { url: logoToDelete },
-            headers: { "Content-Type": "application/json" },
-          });
+          // DELETE https://api.trueemit.dev/cars/images is disabled on every branch:
+          // files stay on the external api, they are only dropped from the car here.
+          // await this.$axios.$delete("https://api.trueemit.dev/cars/images", {
+          //   data: { url: logoToDelete },
+          //   headers: { "Content-Type": "application/json" },
+          // });
         } catch (err) {
           // the shop record is already saved without a logo — only cleaning
           // up the old file on the image host failed, nothing left to retry
@@ -657,7 +659,7 @@ export default {
         }
         const previousLogo = this.$shop.logo;
         if (this.shopLogoFile && !this.uploadedShopLogo) {
-          // stored under {branch}/logos (plugins/upload.js)
+          // stored under {branch}/branch-logos (plugins/upload.js)
           const uploaded = await this.$upload(this.shopLogoFile, { logo: true });
           if (!uploaded || typeof uploaded.url !== "string" || !uploaded.url) {
             throw new Error("لم يُرجع الخادم رابط الشعار، حاول مرة أخرى");
@@ -686,10 +688,12 @@ export default {
         const failedDeletes = [];
         for (const url of oldLogos) {
           try {
-            await this.$axios.$delete("https://api.trueemit.dev/cars/images", {
-              data: { url },
-              headers: { "Content-Type": "application/json" },
-            });
+            // DELETE https://api.trueemit.dev/cars/images is disabled on every branch:
+            // files stay on the external api, they are only dropped from the car here.
+            // await this.$axios.$delete("https://api.trueemit.dev/cars/images", {
+            //   data: { url },
+            //   headers: { "Content-Type": "application/json" },
+            // });
           } catch (err) {
             console.error(err);
             failedDeletes.push(url);
@@ -714,7 +718,7 @@ export default {
         this.shopEdit.loading = false;
       }
     },
-    // upload the exclusive user's logo to {branch}/logos (plugins/upload.js).
+    // upload the exclusive user's logo to {branch}/branch-logos (plugins/upload.js).
     // if the external api can't be reached, keep the base64 data url inline
     // on the user document, as before, so saving never fails over a logo
     async uploadUserLogo() {
